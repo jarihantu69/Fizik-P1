@@ -6,10 +6,12 @@
     <title>Portal Kertas 1 Fizik SPM — MRSM Beseri</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
@@ -18,21 +20,13 @@
                     fontFamily: {
                         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
-                    },
-                    colors: {
-                        mrsm: {
-                            navy: '#0f172a',
-                            blue: '#1e3a8a',
-                            emerald: '#059669',
-                            gold: '#d97706'
-                        }
                     }
                 }
             }
         }
     </script>
     <style>
-        /* Custom scrollbar untuk panel OMR supaya kemas */
+        /* Custom Scrollbar untuk kemas pada desktop dan iPad */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -47,296 +41,248 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        /* Animasi denyutan lembut untuk pemasa kritikal */
-        @keyframes pulse-red {
+        @keyframes pulse-critical {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
+            50% { opacity: 0.65; }
         }
         .timer-critical {
-            animation: pulse-red 1s infinite;
+            animation: pulse-critical 1s infinite;
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-900 selection:text-white">
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-slate-900 selection:text-white">
+
+    <!-- Container Notifikasi Toast -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
     <!-- =====================================================================
-         KONFIGURASI GURU (SILA KEMASKINI BAHAGIAN INI SAHAJA)
+         SKRIN 1: LOG MASUK CALON & PILIHAN SET SOALAN
          ===================================================================== -->
-    <script>
-        // 1. Pautan Web App Google Apps Script (Untuk rekod markah automatik ke Google Sheets)
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxNSvKjbp7-Ekwudyf15QhKPSq99XMuPQtvWcKV9raqSHUX4tsPzmjvmDXuzu9ycA/exec";
-
-        // 2. Senarai Set Soalan & Skema Jawapan (40 Huruf A/B/C/D)
-        const SENARAI_SET = [
-            {
-                id: "SET_1",
-                nama_set: "Set 1",
-                masa_minit: 75,
-                pdf_url: "https://drive.google.com/file/d/1P2soyxrjnHoA7-s5u_cnqzaCiIq_LeY0/preview",
-                keterangan: "40 Soalan Objektif • Masa: 1 Jam 15 Minit",
-                skema: [
-                    "C","D","B","B","B","B","B","C","A","C", // Soalan 1 - 10
-                    "B","B","C","A","C","C","D","A","A","D", // Soalan 11 - 20
-                    "D","A","B","C","C","C","B","D","C","A", // Soalan 21 - 30
-                    "C","C","D","D","C","A","A","C","B","D"  // Soalan 31 - 40
-                ]
-            },
-            {
-                id: "SET_2",
-                nama_set: "Set 2",
-                masa_minit: 75,
-                pdf_url: "",
-                keterangan: "40 Soalan Objektif • Masa: 1 Jam 15 Minit",
-                skema: [
-                    "A","B","C","D","A","B","C","D","A","B", // Soalan 1 - 10
-                    "C","D","A","B","C","D","A","B","C","D", // Soalan 11 - 20
-                    "A","B","C","D","A","B","C","D","A","B", // Soalan 21 - 30
-                    "C","D","A","B","C","D","A","B","C","D"  // Soalan 31 - 40
-                ]
-            },
-            {
-                id: "SET_3",
-                nama_set: "Set 3",
-                masa_minit: 75,
-                pdf_url: "",
-                keterangan: "40 Soalan Objektif • Masa: 1 Jam 15 Minit",
-                skema: [
-                    "A","B","C","D","A","B","C","D","A","B", // Soalan 1 - 10
-                    "C","D","A","B","C","D","A","B","C","D", // Soalan 11 - 20
-                    "A","B","C","D","A","B","C","D","A","B", // Soalan 21 - 30
-                    "C","D","A","B","C","D","A","B","C","D"  // Soalan 31 - 40
-                ]
-            }
-        ];
-
-        // 3. Senarai Kelas Tingkatan 4 MRSM Beseri
-        const SENARAI_KELAS = [
-            "4A",
-            "4B",
-            "4C",
-            "4D",
-            "4E",
-            "4F"
-        ];
-    </script>
-
-    <!-- =====================================================================
-         NOTIFIKASI TOAST / BANNER (PENGGANTI ALERT)
-         ===================================================================== -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- =====================================================================
-         SKRIN 1: LOG MASUK & PILIHAN SET SOALAN (GATEKEEPER)
-         ===================================================================== -->
-    <section id="screen-login" class="min-h-screen flex flex-col justify-between p-4 sm:p-6 lg:p-8">
-        <!-- Top Bar -->
-        <header class="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 py-2">
+    <section id="screen-login" class="min-h-screen flex flex-col justify-between p-4 sm:p-6 bg-gradient-to-br from-slate-100 via-blue-50/50 to-slate-200">
+        <!-- Header Utama -->
+        <header class="max-w-4xl w-full mx-auto flex items-center justify-between py-2">
             <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg shadow-md border border-slate-700">
-                    F45
+                <div class="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-xl shadow-md">
+                    Φ
                 </div>
                 <div>
-                    <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Unit Fizik • MRSM Beseri</h1>
-                    <p class="text-xs text-slate-500 font-medium">Sistem Pentaksiran Digital Kertas 1 (4531/1)</p>
+                    <h1 class="font-extrabold text-slate-900 text-sm sm:text-base tracking-tight leading-tight">UNIT FIZIK MRSM BESERI</h1>
+                    <p class="text-xs text-slate-500 font-medium">Portal Pentaksiran Kertas 1 (4531/1)</p>
                 </div>
             </div>
-            <button type="button" onclick="toggleTeacherModal(true)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm hover:bg-slate-50 hover:border-slate-300 transition">
-                <svg class="w-4 h-4 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                Panduan Cikgu
+            <button type="button" onclick="toggleTeacherModal(true)" class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-950 bg-white/90 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm transition">
+                <i data-lucide="settings" class="w-4 h-4 text-blue-600"></i>
+                <span>Panduan Cikgu</span>
             </button>
         </header>
 
-        <!-- Main Card -->
+        <!-- Kad Borang Pendaftaran -->
         <main class="max-w-xl w-full mx-auto my-6">
-            <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200/80 overflow-hidden">
-                <!-- Card Header -->
-                <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-8 text-white">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-3">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        MOD PEPERIKSAAN OBJEKTIF (PDF + OMR)
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/80 border border-slate-100 overflow-hidden">
+                <div class="bg-slate-900 px-6 py-6 sm:px-8 text-white">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold tracking-wide mb-2.5 border border-emerald-500/30">
+                        <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                        <span>KERTAS 1 OBJEKTIF • 40 SOALAN • 75 MINIT</span>
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Pendaftaran Calon</h2>
-                    <p class="text-slate-300 text-sm mt-1.5 leading-relaxed">Sila lengkapkan butiran diri dan pilih set soalan sebelum memulakan sesi peperiksaan.</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Pendaftaran Calon Peperiksaan</h2>
+                    <p class="text-slate-300 text-xs sm:text-sm mt-1">Sila lengkapkan maklumat diri dan pilih set soalan sebelum memulakan sesi.</p>
                 </div>
 
-                <!-- Form -->
                 <form id="login-form" class="p-6 sm:p-8 space-y-5" onsubmit="handleStartExam(event)">
                     <!-- Nama Penuh -->
                     <div>
-                        <label for="input-nama" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Penuh Pelajar <span class="text-red-500">*</span></label>
-                        <input type="text" id="input-nama" required placeholder="Contoh: MUHAMMAD AMIRUL BIN ZULKIFLI" 
-                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition uppercase"
-                            oninput="validateLoginForm()">
+                        <label for="input-nama" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Nama Penuh Pelajar <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="input-nama" required placeholder="Contoh: MUHAMMAD AMIRUL BIN HAKIM"
+                                oninput="validateLoginForm()"
+                                class="w-full pl-4 pr-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-semibold uppercase transition">
+                        </div>
                     </div>
 
-                    <!-- Nombor Maktab & Kelas (Grid 2 Kolum) -->
+                    <!-- Grid No Maktab & Kelas (4A - 4F) -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label for="input-maktab" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nombor Maktab <span class="text-red-500">*</span></label>
-                            <input type="text" id="input-maktab" required placeholder="Contoh: BR260123" 
-                                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-mono font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition uppercase"
-                                oninput="validateLoginForm()">
+                            <label for="input-maktab" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Nombor Maktab <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="input-maktab" required placeholder="Contoh: BR260123"
+                                oninput="validateLoginForm()"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-mono font-bold uppercase transition">
                         </div>
+
                         <div>
-                            <label for="input-kelas" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kelas <span class="text-red-500">*</span></label>
-                            <select id="input-kelas" required 
-                                class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-medium text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition"
-                                onchange="validateLoginForm()">
-                                <option value="">-- Pilih Kelas --</option>
+                            <label for="input-kelas" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                Kelas <span class="text-red-500">*</span>
+                            </label>
+                            <select id="input-kelas" required onchange="validateLoginForm()"
+                                class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-bold text-slate-800 bg-white transition">
+                                <option value="" disabled selected>-- Pilih Kelas --</option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- Pilihan Set Soalan -->
+                    <!-- Pilihan Set Soalan (Set 1, Set 2, Set 3) -->
                     <div>
-                        <label for="input-set" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Pilih Set Soalan <span class="text-red-500">*</span></label>
-                        <select id="input-set" required 
-                            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 font-semibold text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900 transition"
-                            onchange="validateLoginForm()">
-                            <option value="">-- Pilih Set Soalan --</option>
+                        <label for="input-set" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Pilih Set Soalan <span class="text-red-500">*</span>
+                        </label>
+                        <select id="input-set" required onchange="validateLoginForm()"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-none text-sm font-bold text-slate-800 bg-white transition">
+                            <option value="" disabled selected>-- Pilih Set Soalan --</option>
                         </select>
-                        <p id="set-meta-info" class="text-xs text-slate-500 mt-1.5 hidden"></p>
+                        <p id="set-meta-info" class="hidden mt-2 text-xs text-blue-800 bg-blue-50 px-3.5 py-2 rounded-xl border border-blue-100 font-medium"></p>
                     </div>
 
-                    <!-- Pilihan Tambahan: Muat Naik Fail PDF Tempatan (Untuk Ujian Pantas Tanpa Server) -->
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-dashed border-slate-300">
-                        <div class="flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-bold text-slate-700">Ada fail PDF soalan dalam peranti?</p>
-                                <p class="text-[11px] text-slate-500">Pilihan: Muat naik fail PDF terus jika Set 2 / Set 3 belum dipautkan online.</p>
+                    <!-- Muat Naik PDF Tempatan (Pilihan Ujian Offline / Set Tanpa Link) -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="upload-cloud" class="w-4 h-4 text-slate-500"></i>
+                                    <span>Muat Naik PDF Tempatan (Pilihan)</span>
+                                </p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Gunakan fail PDF dari peranti untuk ujian segera.</p>
                             </div>
-                            <label for="input-local-pdf" class="cursor-pointer shrink-0 px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition shadow-sm">
-                                Pilih PDF
+                            <label class="cursor-pointer shrink-0 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-300 shadow-sm transition">
+                                <span>Pilih PDF</span>
+                                <input type="file" id="input-local-pdf" accept="application/pdf" class="hidden" onchange="handleLocalPdfSelect(event)">
                             </label>
-                            <input type="file" id="input-local-pdf" accept="application/pdf" class="hidden" onchange="handleLocalPdfSelect(event)">
                         </div>
-                        <div id="local-pdf-badge" class="hidden mt-2 flex items-center justify-between bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-lg text-xs font-medium">
-                            <span id="local-pdf-name" class="truncate">fail.pdf</span>
-                            <button type="button" onclick="clearLocalPdf()" class="text-emerald-700 hover:text-red-600 font-bold ml-2">✕</button>
+                        <div id="local-pdf-badge" class="hidden mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-emerald-700">
+                            <span class="truncate flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                                <span id="local-pdf-name" class="truncate">fail.pdf</span>
+                            </span>
+                            <button type="button" onclick="clearLocalPdf()" class="text-red-600 hover:underline ml-2 shrink-0">Batal</button>
                         </div>
                     </div>
 
-                    <!-- Amaran Auto-Save jika ada rekod terdahulu -->
-                    <div id="resume-notice" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <!-- Notis Pemulihan Auto-Save -->
+                    <div id="resume-notice" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                        <i data-lucide="history" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
                         <div>
-                            <span class="font-bold">Rekod jawapan terdahulu dikesan!</span> Sistem akan memulihkan jawapan dan baki masa anda secara automatik apabila anda klik Mula Menjawab.
+                            <p class="font-bold">Sesi terdahulu dikesan!</p>
+                            <p class="mt-0.5 text-amber-800">Jawapan dan baki masa anda sebelum ini akan dipulihkan secara automatik.</p>
                         </div>
                     </div>
 
                     <!-- Butang Mula -->
-                    <button type="submit" id="btn-start" disabled 
-                        class="w-full py-3.5 px-6 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed shadow-lg shadow-emerald-600/20 disabled:shadow-none transition flex items-center justify-center gap-2">
+                    <button type="submit" id="btn-start" disabled
+                        class="w-full py-3.5 px-6 rounded-xl font-extrabold text-sm text-white bg-slate-900 hover:bg-blue-900 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-lg shadow-slate-900/15 transition flex items-center justify-center gap-2">
                         <span>Mula Menjawab Sekarang</span>
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
                 </form>
             </div>
         </main>
 
         <footer class="text-center text-xs text-slate-400 py-2">
-            Dibangunkan untuk Kegunaan PdP & Kecemerlangan Fizik SPM • MRSM Beseri
+            &copy; 2026 Jabatan Sains & Matematik • MRSM Beseri
         </footer>
     </section>
 
     <!-- =====================================================================
-         SKRIN 2: ANTARAMUKA PEPERIKSAAN SPLIT-SCREEN (PDF + OMR DIGITAL)
+         SKRIN 2: ANTARAMUKA PEPERIKSAAN SPLIT-SCREEN (PDF + OMR 40 SOALAN)
          ===================================================================== -->
-    <section id="screen-exam" class="hidden h-screen flex flex-col overflow-hidden bg-slate-900">
-        <!-- Sticky Top Exam Header -->
-        <header class="bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
-            <!-- Maklumat Calon & Set -->
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                    <span id="exam-badge-maktab" class="px-2 py-0.5 rounded bg-blue-900/80 border border-blue-700 text-blue-200 font-mono text-xs font-bold shrink-0">BR000000</span>
-                    <h2 id="exam-student-name" class="font-bold text-xs sm:text-sm truncate text-slate-100">NAMA PELAJAR</h2>
+    <section id="screen-exam" class="hidden h-screen flex flex-col overflow-hidden bg-slate-100">
+        <!-- Sticky Top Header -->
+        <header class="bg-slate-900 text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shadow-md z-20 shrink-0">
+            <div class="min-w-0 flex items-center gap-3">
+                <span id="exam-badge-maktab" class="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-blue-600/30 border border-blue-400/30 font-mono text-xs font-bold text-blue-200 shrink-0">
+                    BR000000
+                </span>
+                <div class="min-w-0">
+                    <h2 id="exam-set-title" class="text-xs sm:text-sm font-extrabold truncate text-white">Set 1</h2>
+                    <p id="exam-student-name" class="text-[11px] text-slate-300 truncate font-medium">NAMA PELAJAR (4A)</p>
                 </div>
-                <p id="exam-set-title" class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">Set Soalan</p>
             </div>
 
-            <!-- Pemasa Undur (Countdown) -->
-            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-                <div id="timer-box" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700">
-                    <svg class="w-4 h-4 text-emerald-400" id="timer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- Kaunter Desktop -->
+                <div class="hidden md:flex flex-col items-end mr-1">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Kemajuan OMR</span>
+                    <span id="answered-counter-desktop" class="text-xs font-extrabold text-emerald-400">0 / 40 Dijawab</span>
+                </div>
+
+                <!-- Pemasa Undur 75 Minit -->
+                <div id="timer-box" class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl">
+                    <i data-lucide="clock" id="timer-icon" class="w-4 h-4 text-emerald-400"></i>
                     <span id="timer-display" class="font-mono font-bold text-sm sm:text-base tracking-wider text-white">75:00</span>
                 </div>
 
-                <!-- Kaunter Dijawab (Desktop) -->
-                <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span id="answered-counter-desktop">0 / 40 Dijawab</span>
-                </div>
-
                 <!-- Butang Hantar -->
-                <button type="button" onclick="openSubmitConfirmation()" 
-                    class="px-3.5 sm:px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-950 transition flex items-center gap-1.5">
+                <button type="button" onclick="openSubmitConfirmation()" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
                     <span>Hantar</span>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
         </header>
 
-        <!-- Split-Screen Workspace:
-             Mobile Portrait: Atas 58% PDF, Bawah 42% OMR
-             Desktop/iPad Landscape (lg:): Kiri 68% PDF, Kanan 32% OMR -->
+        <!-- Workspace Split-Screen:
+             Telefon Portrait: Atas 55% PDF, Bawah 45% OMR
+             Desktop/iPad Landscape (lg:): Kiri 65% PDF, Kanan 35% OMR -->
         <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
             
             <!-- PANEL KIRI / ATAS: PEMAPAR PDF SOALAN -->
-            <div class="h-[58%] lg:h-full lg:w-[68%] bg-slate-800 relative flex flex-col border-b lg:border-b-0 lg:border-r border-slate-700">
-                <!-- Bar Kawalan Mini PDF -->
-                <div class="bg-slate-800/95 px-3 py-1.5 border-b border-slate-700 flex items-center justify-between text-[11px] text-slate-300 shrink-0">
-                    <span class="flex items-center gap-1.5 font-medium">
-                        <svg class="w-3.5 h-3.5 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/></svg>
-                        Kertas Soalan PDF (Gunakan cubit / Ctrl+Scroll untuk Zoom)
+            <div class="w-full h-[55%] lg:h-full lg:w-[65%] bg-slate-800 relative flex flex-col border-b lg:border-b-0 lg:border-r border-slate-300">
+                <div class="bg-slate-800 text-slate-200 px-3 py-1.5 text-xs flex items-center justify-between border-b border-slate-700 shrink-0">
+                    <span class="font-semibold flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5 text-red-400"></i>
+                        <span>Kertas Soalan PDF</span>
                     </span>
-                    <a id="pdf-external-link" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline font-semibold">
-                        Buka Tab Baru ↗
+                    <a id="pdf-external-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] text-blue-300 hover:text-blue-200 underline font-semibold flex items-center gap-1">
+                        <span>Buka Tab Baru</span>
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
                     </a>
                 </div>
 
-                <!-- Iframe PDF Viewer -->
                 <div class="flex-1 relative w-full h-full bg-slate-700">
-                    <iframe id="pdf-iframe" src="" class="w-full h-full border-0" title="Paparan Kertas Soalan PDF" allow="autoplay"></iframe>
+                    <iframe id="pdf-iframe" src="" class="w-full h-full border-0" title="Pemapar PDF Soalan" allow="autoplay"></iframe>
 
-                    <!-- Fallback Jika PDF Belum Dipautkan -->
+                    <!-- Fallback Jika Tiada PDF -->
                     <div id="pdf-fallback-box" class="hidden absolute inset-0 bg-slate-800 text-white flex flex-col items-center justify-center p-6 text-center">
-                        <div class="w-14 h-14 rounded-2xl bg-slate-700 flex items-center justify-center mb-3 text-2xl">📄</div>
-                        <h3 class="font-bold text-base">Fail PDF Set Ini Belum Dimasukkan</h3>
+                        <div class="w-14 h-14 rounded-2xl bg-slate-700 flex items-center justify-center mb-3">
+                            <i data-lucide="file-warning" class="w-7 h-7 text-amber-400"></i>
+                        </div>
+                        <h3 class="font-bold text-base">Pautan PDF Set Ini Belum Ditetapkan</h3>
                         <p class="text-xs text-slate-300 max-w-md mt-1.5 leading-relaxed">
-                            Cikgu belum memautkan fail PDF online untuk set ini. Jika anda mempunyai fail PDF kertas soalan dalam peranti, sila muat naik di bawah:
+                            Sila muat naik fail PDF kertas soalan daripada peranti anda untuk mula menjawab set ini:
                         </p>
-                        <label for="in-exam-local-pdf" class="mt-4 cursor-pointer px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow transition">
-                            Pilih Fail PDF Dari Peranti
+                        <label class="mt-4 cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition inline-flex items-center gap-2">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>Muat Naik Fail PDF Sekarang</span>
+                            <input type="file" accept="application/pdf" class="hidden" onchange="handleInExamPdfSelect(event)">
                         </label>
-                        <input type="file" id="in-exam-local-pdf" accept="application/pdf" class="hidden" onchange="handleInExamPdfSelect(event)">
                     </div>
                 </div>
             </div>
 
-            <!-- PANEL KANAN / BAWAH: BORANG OMR DIGITAL (SOALAN 1 - 40) -->
-            <div class="h-[42%] lg:h-full lg:w-[32%] bg-white flex flex-col overflow-hidden">
-                <!-- Header Panel OMR -->
+            <!-- PANEL KANAN / BAWAH: BORANG OMR 40 SOALAN -->
+            <div class="w-full h-[45%] lg:h-full lg:w-[35%] bg-white flex flex-col overflow-hidden">
                 <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
                     <div>
-                        <h3 class="font-extrabold text-slate-900 text-xs sm:text-sm uppercase tracking-wide">Borang Jawapan OMR</h3>
-                        <p class="text-[11px] text-slate-500">Klik bulatan untuk menanda atau memadam pilihan</p>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wide">Borang Jawapan OMR</h3>
+                        <p class="text-[11px] text-slate-500">Tandakan pilihan A, B, C, atau D</p>
                     </div>
-                    <span id="answered-counter-mobile" class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 font-mono font-bold text-xs">
+                    <span id="answered-counter-mobile" class="md:hidden text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
                         0/40
                     </span>
                 </div>
 
-                <!-- Senarai 40 Baris OMR (Boleh Tatal) -->
-                <div id="omr-list-container" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 divide-y divide-slate-100">
-                    <!-- Dijana secara dinamik oleh JavaScript -->
+                <!-- Senarai 40 Soalan OMR -->
+                <div id="omr-list-container" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-1.5 divide-y divide-slate-100">
+                    <!-- Dijana oleh JS -->
                 </div>
 
-                <!-- Bar Pintasan Bawah OMR -->
-                <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-                    <button type="button" onclick="scrollToFirstUnanswered()" class="text-xs font-semibold text-blue-800 hover:text-blue-950 px-2.5 py-1.5 rounded-lg hover:bg-blue-100/60 transition">
-                        Cari Soalan Kosong ↓
+                <!-- Footer Navigasi OMR -->
+                <div class="p-3 bg-slate-50 border-t border-slate-200 shrink-0 flex items-center justify-between gap-2">
+                    <button type="button" onclick="scrollToFirstUnanswered()" class="text-xs font-bold text-blue-700 hover:text-blue-900 px-3 py-2 rounded-xl hover:bg-blue-50 transition inline-flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        <span>Cari Soalan Kosong</span>
                     </button>
-                    <button type="button" onclick="openSubmitConfirmation()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    <button type="button" onclick="openSubmitConfirmation()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">
                         Selesai & Semak
                     </button>
                 </div>
@@ -345,64 +291,110 @@
     </section>
 
     <!-- =====================================================================
-         SKRIN 3: KEPUTUSAN & SEMAKAN SKEMA SERTA-MERTA
+         SKRIN 3: KEPUTUSAN & SEMAKAN SPLIT-SCREEN (PDF KIRI + ANALISIS KANAN)
          ===================================================================== -->
-    <section id="screen-result" class="hidden min-h-screen py-6 px-4 sm:px-6 lg:px-8 bg-slate-100">
-        <div class="max-w-4xl mx-auto space-y-6">
+    <section id="screen-result" class="hidden h-screen flex flex-col overflow-hidden bg-slate-900">
+        <!-- Sticky Top Header Mod Semakan -->
+        <header class="bg-slate-900 text-white border-b border-slate-800 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wide shrink-0">
+                        Mod Semakan
+                    </span>
+                    <h2 id="res-student-name" class="font-extrabold text-xs sm:text-sm truncate text-slate-100">NAMA PELAJAR</h2>
+                </div>
+                <p id="res-student-meta" class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">BR260123 • 4A • Set 1</p>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div id="sync-status-badge" class="hidden sm:flex px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>Direkod ke Google Sheets</span>
+                </div>
+                <button type="button" onclick="resetToLogin()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs sm:text-sm font-bold transition shadow-md inline-flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Jawab Set Lain</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Split-Screen Semakan:
+             Telefon Portrait: Atas 50% PDF, Bawah 50% Analisis & Semakan
+             Desktop/iPad Landscape (lg:): Kiri 65% PDF, Kanan 35% Analisis & Semakan -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
             
-            <!-- Kad Ringkasan Markah -->
-            <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200 overflow-hidden">
-                <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold mb-2">
-                            PENTAKSIRAN SELESAI
-                        </span>
-                        <h2 id="res-student-name" class="text-xl sm:text-2xl font-extrabold">NAMA PELAJAR</h2>
-                        <p id="res-student-meta" class="text-slate-300 text-xs sm:text-sm mt-1">BR260123 • 4A • Set 1</p>
-                    </div>
-                    <div id="sync-status-badge" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-slate-200 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <span>Rekod Disimpan</span>
-                    </div>
+            <!-- PANEL KIRI / ATAS: PEMAPAR PDF SOALAN UNTUK RUJUKAN SEMAKAN -->
+            <div class="h-[50%] lg:h-full lg:w-[65%] bg-slate-800 relative flex flex-col border-b lg:border-b-0 lg:border-r border-slate-700">
+                <div class="bg-slate-800/95 px-3 py-1.5 border-b border-slate-700 flex items-center justify-between text-[11px] text-slate-300 shrink-0">
+                    <span class="flex items-center gap-1.5 font-semibold">
+                        <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Rujukan Kertas Soalan PDF (Skrol untuk semak soalan yang salah)</span>
+                    </span>
+                    <a id="review-pdf-external-link" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline font-semibold inline-flex items-center gap-1">
+                        <span>Buka Tab Baru</span>
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
+                    </a>
                 </div>
 
-                <!-- Statistik Utama: Markah, Peratus, Gred -->
-                <div class="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/50">
-                    <div class="p-4 sm:p-6 text-center">
-                        <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Markah Penuh</p>
-                        <p class="text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1 font-mono"><span id="res-score">0</span><span class="text-base sm:text-xl text-slate-400">/40</span></p>
-                    </div>
-                    <div class="p-4 sm:p-6 text-center">
-                        <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Peratusan</p>
-                        <p id="res-percent" class="text-2xl sm:text-4xl font-extrabold text-blue-900 mt-1 font-mono">0%</p>
-                    </div>
-                    <div class="p-4 sm:p-6 text-center">
-                        <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Gred SPM</p>
-                        <p id="res-grade" class="text-2xl sm:text-4xl font-extrabold text-emerald-600 mt-1 font-mono">A+</p>
-                    </div>
-                </div>
+                <div class="flex-1 relative w-full h-full bg-slate-700">
+                    <iframe id="review-pdf-iframe" src="" class="w-full h-full border-0" title="Rujukan Kertas Soalan PDF" allow="autoplay"></iframe>
 
-                <!-- Bar Tindakan -->
-                <div class="p-4 sm:px-8 bg-white flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-4 text-xs font-semibold">
-                        <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Betul (<span id="count-correct">0</span>)</span>
-                        <span class="flex items-center gap-1.5 text-red-700"><span class="w-3 h-3 rounded-full bg-red-500 inline-block"></span> Salah / Kosong (<span id="count-wrong">0</span>)</span>
+                    <div id="review-pdf-fallback-box" class="hidden absolute inset-0 bg-slate-800 text-white flex flex-col items-center justify-center p-6 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-700 flex items-center justify-center mb-2">
+                            <i data-lucide="file-x" class="w-6 h-6 text-slate-400"></i>
+                        </div>
+                        <h3 class="font-bold text-sm">Tiada Paparan PDF</h3>
+                        <p class="text-xs text-slate-300 max-w-sm mt-1">Fail PDF untuk set ini tidak dipautkan.</p>
                     </div>
-                    <button type="button" onclick="resetToLogin()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
-                        Jawab Set Lain / Kembali ke Utama
-                    </button>
                 </div>
             </div>
 
-            <!-- Semakan Terperinci 40 Item -->
-            <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-5 sm:p-8">
-                <div class="mb-5">
-                    <h3 class="text-lg font-extrabold text-slate-900">Analisis & Semakan Jawapan OMR (Soalan 1 – 40)</h3>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Bandingkan jawapan pilihan anda dengan skema jawapan rasmi di bawah.</p>
+            <!-- PANEL KANAN / BAWAH: RINGKASAN MARKAH & SENARAI SEMAKAN BERTAPIS -->
+            <div class="h-[50%] lg:h-full lg:w-[35%] bg-slate-50 flex flex-col overflow-hidden">
+                <!-- Kad Ringkasan Skor Padat (Sticky di atas panel kanan) -->
+                <div class="bg-white border-b border-slate-200 p-3.5 sm:p-4 shrink-0 shadow-sm z-10">
+                    <!-- Badge Sync Mobile -->
+                    <div id="sync-status-badge-mobile" class="sm:hidden mb-2.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Direkod ke Google Sheets</span>
+                    </div>
+
+                    <!-- 3 Kotak Statistik: Markah, Peratus, Gred SPM -->
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Markah</p>
+                            <p class="text-lg sm:text-xl font-extrabold text-slate-900 font-mono mt-0.5"><span id="res-score">0</span><span class="text-xs text-slate-400">/40</span></p>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Peratus</p>
+                            <p id="res-percent" class="text-lg sm:text-xl font-extrabold text-blue-900 font-mono mt-0.5">0%</p>
+                        </div>
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Gred SPM</p>
+                            <p id="res-grade" class="text-lg sm:text-xl font-extrabold text-emerald-600 font-mono mt-0.5">A+</p>
+                        </div>
+                    </div>
+
+                    <!-- Tab Penapis: Semua (40), Salah Sahaja, Betul Sahaja -->
+                    <div class="mt-3 grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                        <button type="button" id="filter-btn-all" onclick="setReviewFilter('all')" 
+                            class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition bg-white text-slate-900 shadow-sm">
+                            Semua (40)
+                        </button>
+                        <button type="button" id="filter-btn-wrong" onclick="setReviewFilter('wrong')" 
+                            class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition text-red-700 hover:bg-red-50">
+                            Salah Sahaja (<span id="count-wrong">0</span>)
+                        </button>
+                        <button type="button" id="filter-btn-correct" onclick="setReviewFilter('correct')" 
+                            class="py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition text-emerald-700 hover:bg-emerald-50">
+                            Betul Sahaja (<span id="count-correct">0</span>)
+                        </button>
+                    </div>
                 </div>
 
-                <div id="review-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <!-- Kad semakan 40 soalan dijana secara dinamik -->
+                <!-- Senarai Kad Semakan Item OMR -->
+                <div id="review-grid" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
+                    <!-- Dijana oleh JS -->
                 </div>
             </div>
         </div>
@@ -412,19 +404,19 @@
          MODAL PENGESAHAN HANTAR JAWAPAN
          ===================================================================== -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
             </div>
             <h3 class="text-lg font-extrabold text-slate-900">Sahkan Penghantaran Jawapan?</h3>
             <p id="confirm-message" class="text-sm text-slate-600 mt-2 leading-relaxed">
                 Anda telah menjawab <strong class="text-slate-900">0 daripada 40</strong> soalan. Selepas dihantar, jawapan tidak lagi boleh diubah.
             </p>
             <div class="mt-6 flex items-center justify-end gap-3">
-                <button type="button" onclick="closeSubmitConfirmation()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+                <button type="button" onclick="closeSubmitConfirmation()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition">
                     Semak Semula
                 </button>
-                <button type="button" onclick="submitExam(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">
+                <button type="button" onclick="submitExam(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
                     Ya, Hantar Sekarang
                 </button>
             </div>
@@ -432,76 +424,34 @@
     </div>
 
     <!-- =====================================================================
-         MODAL PANDUAN CIKGU (CARA TAMBAH SET 2 & SET 3 + GOOGLE SHEETS)
+         MODAL PANDUAN CIKGU
          ===================================================================== -->
     <div id="modal-teacher" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 my-8 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                 <div>
-                    <h3 class="text-xl font-extrabold text-slate-900">Panduan Konfigurasi Guru</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Status semasa & cara menambah pautan PDF serta skema untuk Set 2 dan Set 3.</p>
+                    <h3 class="text-xl font-extrabold text-slate-900">Panduan Konfigurasi Cikgu</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Status sistem & cara menambah pautan PDF serta skema Set 2 dan Set 3.</p>
                 </div>
-                <button type="button" onclick="toggleTeacherModal(false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold">✕</button>
+                <button type="button" onclick="toggleTeacherModal(false)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold">✕</button>
             </div>
 
             <div class="space-y-5 mt-5 text-sm text-slate-700 leading-relaxed">
-                <!-- Status Sambungan Semasa -->
-                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1">
-                    <p class="font-bold">✓ Status Sistem Semasa:</p>
-                    <ul class="list-disc pl-5 space-y-0.5">
-                        <li><strong>Google Sheets:</strong> Sudah disambungkan ke Web App URL cikgu.</li>
-                        <li><strong>Set 1:</strong> Pautan PDF Google Drive & skema 40 soalan sudah aktif sepenuhnya.</li>
-                        <li><strong>Kelas:</strong> Ditetapkan kepada 4A, 4B, 4C, 4D, 4E, 4F.</li>
+                <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1.5">
+                    <p class="font-extrabold text-sm">✓ Konfigurasi Aktif Sekarang:</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>Google Sheets:</strong> Sudah disambungkan terus ke Web App URL cikgu.</li>
+                        <li><strong>Set 1:</strong> Pautan PDF Google Drive & 40 skema sebenar aktif sepenuhnya.</li>
+                        <li><strong>Senarai Kelas:</strong> 4A, 4B, 4C, 4D, 4E, 4F.</li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-slate-900 flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-full bg-blue-900 text-white text-xs flex items-center justify-center">1</span>
-                        Cara Mengaktifkan Set 2 dan Set 3
-                    </h4>
-                    <ul class="list-disc pl-9 mt-1.5 space-y-1 text-xs sm:text-sm text-slate-600">
-                        <li>Muat naik fail PDF soalan Set 2 / Set 3 ke <strong>Google Drive</strong> dan tetapkan akses kepada <em>"Anyone with the link (Viewer)"</em>.</li>
-                        <li>Salin pautan perkongsian tersebut, dan tukar hujung URL daripada <code class="bg-slate-100 px-1.5 py-0.5 rounded text-red-600 font-mono">/view?usp=sharing</code> kepada <code class="bg-slate-100 px-1.5 py-0.5 rounded text-emerald-700 font-mono">/preview</code>.</li>
-                        <li>Buka fail <code class="bg-slate-100 px-1 rounded font-mono">index.html</code> ini, cari blok <code class="bg-slate-100 px-1 rounded font-mono">SET_2</code> dan <code class="bg-slate-100 px-1 rounded font-mono">SET_3</code> dalam <code class="bg-slate-100 px-1 rounded font-mono">SENARAI_SET</code>, kemudian tampal pautan PDF ke dalam <code class="bg-slate-100 px-1 rounded font-mono">pdf_url</code> dan kemas kini 40 huruf <code class="bg-slate-100 px-1 rounded font-mono">skema</code>.</li>
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 class="font-bold text-slate-900 flex items-center gap-2">
-                        <span class="w-6 h-6 rounded-full bg-blue-900 text-white text-xs flex items-center justify-center">2</span>
-                        Cara Hosting Percuma di GitHub Pages
-                    </h4>
-                    <p class="pl-8 mt-1 text-xs sm:text-sm text-slate-600">
-                        Muat naik fail <code class="bg-slate-100 px-1 rounded font-mono">index.html</code> ini ke dalam repositori GitHub cikgu, buka <em>Settings &gt; Pages</em>, pilih branch <code class="bg-slate-100 px-1 rounded font-mono">main</code> dan klik <strong>Save</strong> untuk mendapatkan pautan web rasmi bagi pelajar.
-                    </p>
-                </div>
-
-                <div>
-                    <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-slate-900 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-full bg-blue-900 text-white text-xs flex items-center justify-center">3</span>
-                            Rujukan Kod Google Apps Script (Sudah Dipasang)
-                        </h4>
-                        <button type="button" onclick="copyAppsScript()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-                            Salin Kod
-                        </button>
-                    </div>
-                    <pre id="apps-script-code" class="mt-2 bg-slate-900 text-emerald-300 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto leading-normal">function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
-  if (sheet.getLastRow() === 0) {
-    var headers = ["Masa Hantar", "Nama Penuh", "No Maktab", "Kelas", "Set Soalan", "Markah", "Peratus", "Gred"];
-    for (var i = 1; i <= 40; i++) headers.push("Q" + i);
-    sheet.appendRow(headers);
-  }
-  var row = [new Date(), data.nama, data.no_maktab, data.kelas, data.set_id, data.markah, data.peratus, data.gred];
-  for (var j = 0; j < 40; j++) {
-    row.push(data.jawapan[j] || "-");
-  }
-  sheet.appendRow(row);
-  return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
-}</pre>
+                    <h4 class="font-bold text-slate-900">Cara Mengisi Set 2 & Set 3</h4>
+                    <ol class="list-decimal pl-5 mt-1.5 space-y-1.5 text-xs sm:text-sm text-slate-600">
+                        <li>Muat naik PDF ke Google Drive &rarr; <em>Share &rarr; Anyone with the link</em> &rarr; tukar hujung link <code class="bg-slate-100 px-1 rounded font-mono">/view?usp=sharing</code> kepada <code class="bg-slate-100 px-1 rounded font-mono">/preview</code>.</li>
+                        <li>Buka fail <code class="bg-slate-100 px-1 rounded font-mono">index.html</code> ini di GitHub, cari blok <code class="bg-slate-100 px-1 rounded font-mono">SET_2</code> dan <code class="bg-slate-100 px-1 rounded font-mono">SET_3</code> dalam <code class="bg-slate-100 px-1 rounded font-mono">SENARAI_SET</code>, kemudian masukkan <code class="bg-slate-100 px-1 rounded font-mono">pdf_url</code> dan 40 huruf <code class="bg-slate-100 px-1 rounded font-mono">skema</code>.</li>
+                    </ol>
                 </div>
             </div>
 
@@ -514,10 +464,59 @@
     </div>
 
     <!-- =====================================================================
-         LOGIK UTAMA APLIKASI (JAVASCRIPT)
+         KONFIGURASI & LOGIK JAVASCRIPT
          ===================================================================== -->
     <script>
-        // Pemboleh Ubah Keadaan Aplikasi (Application State)
+        // 1. Pautan Google Apps Script Web App
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxNSvKjbp7-Ekwudyf15QhKPSq99XMuPQtvWcKV9raqSHUX4tsPzmjvmDXuzu9ycA/exec";
+
+        // 2. Senarai Kelas Tingkatan 4
+        const SENARAI_KELAS = ["4A", "4B", "4C", "4D", "4E", "4F"];
+
+        // 3. Konfigurasi Set Soalan & Skema Jawapan (40 Soalan setiap set)
+        const SENARAI_SET = [
+            {
+                id: "SET_1",
+                nama_set: "Set 1",
+                keterangan: "Kertas 1 Fizik (4531/1) • 40 Soalan Objektif • Masa: 75 Minit",
+                pdf_url: "https://drive.google.com/file/d/1P2soyxrjnHoA7-s5u_cnqzaCiIq_LeY0/preview",
+                masa_minit: 75,
+                skema: [
+                    "C","D","B","B","B","B","B","C","A","C", // Soalan 1 - 10
+                    "B","B","C","A","C","C","D","A","A","D", // Soalan 11 - 20
+                    "D","A","B","C","C","C","B","D","C","A", // Soalan 21 - 30
+                    "C","C","D","D","C","A","A","C","B","D"  // Soalan 31 - 40
+                ]
+            },
+            {
+                id: "SET_2",
+                nama_set: "Set 2",
+                keterangan: "Kertas 1 Fizik (4531/1) • 40 Soalan Objektif • Masa: 75 Minit",
+                pdf_url: "", // Masukkan pautan Google Drive (/preview) untuk Set 2 di sini
+                masa_minit: 75,
+                skema: [
+                    "A","B","C","D","A","B","C","D","A","B", // Soalan 1 - 10 (Placeholder)
+                    "C","D","A","B","C","D","A","B","C","D", // Soalan 11 - 20
+                    "A","B","C","D","A","B","C","D","A","B", // Soalan 21 - 30
+                    "C","D","A","B","C","D","A","B","C","D"  // Soalan 31 - 40
+                ]
+            },
+            {
+                id: "SET_3",
+                nama_set: "Set 3",
+                keterangan: "Kertas 1 Fizik (4531/1) • 40 Soalan Objektif • Masa: 75 Minit",
+                pdf_url: "", // Masukkan pautan Google Drive (/preview) untuk Set 3 di sini
+                masa_minit: 75,
+                skema: [
+                    "D","C","B","A","D","C","B","A","D","C", // Soalan 1 - 10 (Placeholder)
+                    "B","A","D","C","B","A","D","C","B","A", // Soalan 11 - 20
+                    "D","C","B","A","D","C","B","A","D","C", // Soalan 21 - 30
+                    "B","A","D","C","B","A","D","C","B","A"  // Soalan 31 - 40
+                ]
+            }
+        ];
+
+        // State Utama Aplikasi
         let currentState = {
             nama: "",
             noMaktab: "",
@@ -525,19 +524,22 @@
             selectedSet: null,
             localPdfBlobUrl: null,
             localPdfFileName: null,
-            answers: new Array(40).fill(null), // Indeks 0..39 mewakili Soalan 1..40
+            answers: new Array(40).fill(null),
             remainingSeconds: 75 * 60,
             timerInterval: null,
-            isSubmitted: false
+            isSubmitted: false,
+            reviewFilter: "all" // 'all' | 'wrong' | 'correct'
         };
 
-        // Inisialisasi apabila halaman dimuatkan
+        // Inisialisasi Halaman
         document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
             populateDropdowns();
             buildOmrRows();
         });
 
-        // 1. Isi pilihan Kelas dan Set Soalan daripada konfigurasi
         function populateDropdowns() {
             const kelasSelect = document.getElementById("input-kelas");
             SENARAI_KELAS.forEach(kelas => {
@@ -556,7 +558,6 @@
             });
         }
 
-        // 2. Pengesahan Borang Log Masuk & Semakan Auto-Save LocalStorage
         function validateLoginForm() {
             const nama = document.getElementById("input-nama").value.trim();
             const maktab = document.getElementById("input-maktab").value.trim().toUpperCase();
@@ -566,7 +567,6 @@
             const metaInfo = document.getElementById("set-meta-info");
             const resumeNotice = document.getElementById("resume-notice");
 
-            // Paparkan maklumat ringkas set yang dipilih
             if (setId) {
                 const foundSet = SENARAI_SET.find(s => s.id === setId);
                 if (foundSet) {
@@ -577,25 +577,16 @@
                 metaInfo.classList.add("hidden");
             }
 
-            // Semak jika wujud sesi tersimpan dalam localStorage bagi No Maktab + Set ini
             if (maktab.length >= 4 && setId) {
-                const storageKey = getStorageKey(maktab, setId);
-                const savedRaw = localStorage.getItem(storageKey);
-                if (savedRaw) {
-                    resumeNotice.classList.remove("hidden");
-                } else {
-                    resumeNotice.classList.add("hidden");
-                }
+                const savedRaw = localStorage.getItem(getStorageKey(maktab, setId));
+                resumeNotice.classList.toggle("hidden", !savedRaw);
             } else {
                 resumeNotice.classList.add("hidden");
             }
 
-            // Aktifkan butang hanya jika semua medan wajib diisi
-            const isValid = nama.length >= 3 && maktab.length >= 4 && kelas !== "" && setId !== "";
-            btnStart.disabled = !isValid;
+            btnStart.disabled = !(nama.length >= 3 && maktab.length >= 4 && kelas !== "" && setId !== "");
         }
 
-        // 3. Pengendalian Muat Naik PDF Tempatan (Fallback / Offline Testing)
         function handleLocalPdfSelect(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -658,12 +649,10 @@
             }
         }
 
-        // Kunci unik untuk simpanan automatik dalam pelayar
         function getStorageKey(noMaktab, setId) {
             return `MRSM_BESERI_FIZIK_${noMaktab}_${setId}`;
         }
 
-        // 4. Mulakan Sesi Peperiksaan
         function handleStartExam(event) {
             event.preventDefault();
 
@@ -681,21 +670,16 @@
             currentState.selectedSet = selectedSet;
             currentState.isSubmitted = false;
 
-            // Pulihkan data dari localStorage jika ada, jika tidak mula baharu
-            const storageKey = getStorageKey(noMaktab, setId);
-            const savedData = localStorage.getItem(storageKey);
-
+            const savedData = localStorage.getItem(getStorageKey(noMaktab, setId));
             if (savedData) {
                 try {
                     const parsed = JSON.parse(savedData);
-                    if (Array.isArray(parsed.answers) && parsed.answers.length === 40) {
-                        currentState.answers = parsed.answers;
-                    }
-                    if (typeof parsed.remainingSeconds === "number" && parsed.remainingSeconds > 0) {
-                        currentState.remainingSeconds = parsed.remainingSeconds;
-                    } else {
-                        currentState.remainingSeconds = selectedSet.masa_minit * 60;
-                    }
+                    currentState.answers = (Array.isArray(parsed.answers) && parsed.answers.length === 40)
+                        ? parsed.answers
+                        : new Array(40).fill(null);
+                    currentState.remainingSeconds = (typeof parsed.remainingSeconds === "number" && parsed.remainingSeconds > 0)
+                        ? parsed.remainingSeconds
+                        : selectedSet.masa_minit * 60;
                     showToast("Rekod jawapan anda berjaya dipulihkan.", "info");
                 } catch (e) {
                     currentState.answers = new Array(40).fill(null);
@@ -706,29 +690,23 @@
                 currentState.remainingSeconds = selectedSet.masa_minit * 60;
             }
 
-            // Kemaskini paparan Header Peperiksaan
             document.getElementById("exam-badge-maktab").textContent = noMaktab;
             document.getElementById("exam-student-name").textContent = `${nama} (${kelas})`;
             document.getElementById("exam-set-title").textContent = selectedSet.nama_set;
 
-            // Tentukan sumber PDF (Keutamaan kepada PDF tempatan jika dimuat naik)
-            const activePdfUrl = currentState.localPdfBlobUrl ? currentState.localPdfBlobUrl : selectedSet.pdf_url;
+            const activePdfUrl = currentState.localPdfBlobUrl || selectedSet.pdf_url;
             setPdfViewerSource(activePdfUrl);
 
-            // Kemaskini UI OMR & Kaunter
             syncOmrUi();
             updateAnsweredCounters();
 
-            // Tukar Skrin ke Mod Peperiksaan
             document.getElementById("screen-login").classList.add("hidden");
             document.getElementById("screen-result").classList.add("hidden");
             document.getElementById("screen-exam").classList.remove("hidden");
 
-            // Mulakan Pemasa
             startTimer();
         }
 
-        // 5. Bina 40 Baris Bulatan OMR Secara Dinamik
         function buildOmrRows() {
             const container = document.getElementById("omr-list-container");
             container.innerHTML = "";
@@ -740,7 +718,6 @@
                 row.id = `omr-row-${i}`;
                 row.className = "flex items-center justify-between py-2 px-2.5 rounded-xl transition hover:bg-slate-50";
 
-                // Nombor Soalan
                 const numLabel = document.createElement("div");
                 numLabel.className = "flex items-center gap-2 w-14 shrink-0";
                 numLabel.innerHTML = `
@@ -748,9 +725,8 @@
                     <span class="font-mono font-bold text-sm text-slate-700">${qNum < 10 ? "0" + qNum : qNum}.</span>
                 `;
 
-                // Butang Pilihan A, B, C, D
                 const btnGroup = document.createElement("div");
-                btnGroup.className = "flex items-center gap-2 sm:gap-3";
+                btnGroup.className = "flex items-center gap-2 sm:gap-2.5";
 
                 options.forEach(opt => {
                     const btn = document.createElement("button");
@@ -768,23 +744,14 @@
             }
         }
 
-        // 6. Pilih atau Nyahpilih Jawapan OMR
         function selectOmrOption(questionIndex, optionLetter) {
             if (currentState.isSubmitted) return;
-
-            // Jika klik huruf yang sama, padam pilihan (toggle)
-            if (currentState.answers[questionIndex] === optionLetter) {
-                currentState.answers[questionIndex] = null;
-            } else {
-                currentState.answers[questionIndex] = optionLetter;
-            }
-
+            currentState.answers[questionIndex] = (currentState.answers[questionIndex] === optionLetter) ? null : optionLetter;
             syncOmrUi();
             updateAnsweredCounters();
             saveProgressToLocalStorage();
         }
 
-        // Kemaskini gaya visual setiap butang OMR
         function syncOmrUi() {
             const options = ["A", "B", "C", "D"];
             for (let i = 0; i < 40; i++) {
@@ -811,14 +778,12 @@
             }
         }
 
-        // Kemaskini kaunter soalan yang telah dijawab
         function updateAnsweredCounters() {
             const answeredCount = currentState.answers.filter(a => a !== null).length;
             document.getElementById("answered-counter-desktop").textContent = `${answeredCount} / 40 Dijawab`;
             document.getElementById("answered-counter-mobile").textContent = `${answeredCount}/40`;
         }
 
-        // Tatal terus ke soalan pertama yang masih kosong
         function scrollToFirstUnanswered() {
             const firstEmptyIndex = currentState.answers.findIndex(a => a === null);
             if (firstEmptyIndex !== -1) {
@@ -833,19 +798,15 @@
             }
         }
 
-        // Simpan kemajuan ke dalam localStorage
         function saveProgressToLocalStorage() {
             if (!currentState.noMaktab || !currentState.selectedSet || currentState.isSubmitted) return;
-            const key = getStorageKey(currentState.noMaktab, currentState.selectedSet.id);
-            const payload = {
+            localStorage.setItem(getStorageKey(currentState.noMaktab, currentState.selectedSet.id), JSON.stringify({
                 answers: currentState.answers,
                 remainingSeconds: currentState.remainingSeconds,
                 updatedAt: Date.now()
-            };
-            localStorage.setItem(key, JSON.stringify(payload));
+            }));
         }
 
-        // 7. Pemasa Undur (Countdown Timer)
         function startTimer() {
             if (currentState.timerInterval) clearInterval(currentState.timerInterval);
             renderTimerDisplay();
@@ -854,14 +815,12 @@
                 if (currentState.remainingSeconds > 0) {
                     currentState.remainingSeconds--;
                     renderTimerDisplay();
-
-                    // Simpan baki masa setiap 5 saat
                     if (currentState.remainingSeconds % 5 === 0) {
                         saveProgressToLocalStorage();
                     }
                 } else {
                     clearInterval(currentState.timerInterval);
-                    showToast("Masa tamat! Jawapan anda dihantar secara automatik.", "info");
+                    showToast("Masa tamat! Jawapan dihantar secara automatik.", "info");
                     submitExam(true);
                 }
             }, 1000);
@@ -878,7 +837,6 @@
 
             displayEl.textContent = formatted;
 
-            // Amaran merah pada 5 minit terakhir (300 saat)
             if (currentState.remainingSeconds <= 300) {
                 boxEl.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-950 border border-red-500 timer-critical";
                 displayEl.className = "font-mono font-bold text-sm sm:text-base tracking-wider text-red-300";
@@ -890,7 +848,6 @@
             }
         }
 
-        // 8. Pengesahan & Penghantaran Jawapan
         function openSubmitConfirmation() {
             const answeredCount = currentState.answers.filter(a => a !== null).length;
             const unansweredCount = 40 - answeredCount;
@@ -899,7 +856,7 @@
             if (unansweredCount > 0) {
                 msgEl.innerHTML = `Anda telah menjawab <strong class="text-slate-900">${answeredCount} daripada 40</strong> soalan. Masih terdapat <strong class="text-red-600">${unansweredCount} soalan kosong</strong>. Adakah anda pasti mahu menghantar sekarang?`;
             } else {
-                msgEl.innerHTML = `Tahniah! Anda telah menjawab kesemua <strong class="text-emerald-700">40 daripada 40</strong> soalan. Sahkan penghantaran untuk melihat markah dan gred anda.`;
+                msgEl.innerHTML = `Tahniah! Anda telah menjawab kesemua <strong class="text-emerald-700">40 daripada 40</strong> soalan. Sahkan penghantaran untuk melihat markah dan semakan jawapan anda.`;
             }
 
             document.getElementById("modal-confirm").classList.remove("hidden");
@@ -909,7 +866,6 @@
             document.getElementById("modal-confirm").classList.add("hidden");
         }
 
-        // Penentuan Gred SPM Piawai
         function calculateSpmGrade(percent) {
             if (percent >= 90) return "A+";
             if (percent >= 80) return "A";
@@ -923,7 +879,6 @@
             return "G";
         }
 
-        // Proses Semakan & Paparan Keputusan
         function submitExam(isAutoSubmit = false) {
             if (currentState.isSubmitted) return;
             currentState.isSubmitted = true;
@@ -931,11 +886,8 @@
             if (currentState.timerInterval) clearInterval(currentState.timerInterval);
             closeSubmitConfirmation();
 
-            // Padam rekod sementara di localStorage setelah dihantar
-            const storageKey = getStorageKey(currentState.noMaktab, currentState.selectedSet.id);
-            localStorage.removeItem(storageKey);
+            localStorage.removeItem(getStorageKey(currentState.noMaktab, currentState.selectedSet.id));
 
-            // Kira Markah
             const skema = currentState.selectedSet.skema;
             let score = 0;
             for (let i = 0; i < 40; i++) {
@@ -947,7 +899,7 @@
             const percent = Math.round((score / 40) * 100);
             const grade = calculateSpmGrade(percent);
 
-            // Kemaskini Paparan Skrin Keputusan
+            // Kemaskini UI Keputusan & Semakan Split-Screen
             document.getElementById("res-student-name").textContent = currentState.nama;
             document.getElementById("res-student-meta").textContent = `${currentState.noMaktab} • ${currentState.kelas} • ${currentState.selectedSet.nama_set}`;
             document.getElementById("res-score").textContent = score;
@@ -956,40 +908,91 @@
             document.getElementById("count-correct").textContent = score;
             document.getElementById("count-wrong").textContent = 40 - score;
 
-            // Warna Gred
             const gradeEl = document.getElementById("res-grade");
             if (percent >= 70) {
-                gradeEl.className = "text-2xl sm:text-4xl font-extrabold text-emerald-600 mt-1 font-mono";
+                gradeEl.className = "text-lg sm:text-xl font-extrabold text-emerald-600 font-mono mt-0.5";
             } else if (percent >= 40) {
-                gradeEl.className = "text-2xl sm:text-4xl font-extrabold text-amber-600 mt-1 font-mono";
+                gradeEl.className = "text-lg sm:text-xl font-extrabold text-amber-600 font-mono mt-0.5";
             } else {
-                gradeEl.className = "text-2xl sm:text-4xl font-extrabold text-red-600 mt-1 font-mono";
+                gradeEl.className = "text-lg sm:text-xl font-extrabold text-red-600 font-mono mt-0.5";
             }
 
-            // Bina Grid Semakan 40 Soalan
+            // Kekalkan PDF di sebelah kiri skrin semakan
+            const activePdfUrl = currentState.localPdfBlobUrl || currentState.selectedSet.pdf_url;
+            setReviewPdfViewerSource(activePdfUrl);
+
+            // Set penapis awal kepada 'all'
+            currentState.reviewFilter = "all";
+            updateFilterButtonsUi();
             buildReviewGrid(skema);
 
-            // Hantar Data ke Google Sheets
+            // Hantar POST request ke Google Apps Script
             sendResultsToGoogleSheets({
                 nama: currentState.nama,
                 no_maktab: currentState.noMaktab,
                 kelas: currentState.kelas,
-                set_id: currentState.selectedSet.id,
+                set_soalan: currentState.selectedSet.nama_set,
                 markah: score,
                 peratus: percent,
                 gred: grade,
-                jawapan: currentState.answers
+                jawapan_pelajar: currentState.answers
             });
 
-            // Tukar ke Skrin Keputusan
+            document.getElementById("pdf-iframe").src = "";
             document.getElementById("screen-exam").classList.add("hidden");
             document.getElementById("screen-result").classList.remove("hidden");
-            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function setReviewPdfViewerSource(url) {
+            const iframe = document.getElementById("review-pdf-iframe");
+            const fallbackBox = document.getElementById("review-pdf-fallback-box");
+            const extLink = document.getElementById("review-pdf-external-link");
+
+            if (!url || url.trim() === "") {
+                iframe.src = "";
+                iframe.classList.add("hidden");
+                fallbackBox.classList.remove("hidden");
+                extLink.classList.add("hidden");
+            } else {
+                fallbackBox.classList.add("hidden");
+                iframe.classList.remove("hidden");
+                extLink.classList.remove("hidden");
+                iframe.src = url;
+                extLink.href = url;
+            }
+        }
+
+        function setReviewFilter(filterType) {
+            currentState.reviewFilter = filterType;
+            updateFilterButtonsUi();
+            if (currentState.selectedSet) {
+                buildReviewGrid(currentState.selectedSet.skema);
+            }
+        }
+
+        function updateFilterButtonsUi() {
+            const btnAll = document.getElementById("filter-btn-all");
+            const btnWrong = document.getElementById("filter-btn-wrong");
+            const btnCorrect = document.getElementById("filter-btn-correct");
+            const baseClass = "py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition";
+
+            btnAll.className = currentState.reviewFilter === "all"
+                ? `${baseClass} bg-white text-slate-900 shadow-sm`
+                : `${baseClass} text-slate-600 hover:bg-white/60`;
+
+            btnWrong.className = currentState.reviewFilter === "wrong"
+                ? `${baseClass} bg-red-600 text-white shadow-sm`
+                : `${baseClass} text-red-700 hover:bg-red-50`;
+
+            btnCorrect.className = currentState.reviewFilter === "correct"
+                ? `${baseClass} bg-emerald-600 text-white shadow-sm`
+                : `${baseClass} text-emerald-700 hover:bg-emerald-50`;
         }
 
         function buildReviewGrid(skema) {
             const grid = document.getElementById("review-grid");
             grid.innerHTML = "";
+            let visibleCount = 0;
 
             for (let i = 0; i < 40; i++) {
                 const qNum = i + 1;
@@ -997,40 +1000,62 @@
                 const correctAns = skema[i] || "?";
                 const isCorrect = studentAns === correctAns;
 
+                if (currentState.reviewFilter === "wrong" && isCorrect) continue;
+                if (currentState.reviewFilter === "correct" && !isCorrect) continue;
+
+                visibleCount++;
                 const card = document.createElement("div");
                 card.className = isCorrect
-                    ? "p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-center justify-between"
-                    : "p-3.5 rounded-xl border border-red-200 bg-red-50/60 flex items-center justify-between";
+                    ? "p-3 rounded-xl border border-emerald-200 bg-white shadow-sm flex items-center justify-between"
+                    : "p-3 rounded-xl border border-red-200 bg-red-50/75 shadow-sm flex items-center justify-between";
 
                 card.innerHTML = `
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-7 h-7 rounded-lg font-mono font-bold text-xs flex items-center justify-center ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg font-mono font-bold text-xs flex items-center justify-center shrink-0 ${isCorrect ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">
                             ${qNum < 10 ? "0" + qNum : qNum}
                         </span>
                         <div>
-                            <p class="text-[11px] font-semibold text-slate-500">Jawapan Anda</p>
-                            <p class="font-mono font-extrabold text-sm ${isCorrect ? 'text-emerald-900' : 'text-red-700'}">${studentAns}</p>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-slate-500">Anda:</span>
+                                <span class="font-mono font-extrabold text-sm ${isCorrect ? 'text-emerald-800' : 'text-red-700'}">${studentAns}</span>
+                                <span class="text-slate-300">|</span>
+                                <span class="text-xs font-semibold text-slate-500">Skema:</span>
+                                <span class="font-mono font-extrabold text-sm text-slate-900">${correctAns}</span>
+                            </div>
+                            <p class="text-[11px] font-semibold mt-0.5 ${isCorrect ? 'text-emerald-700' : 'text-red-600'}">
+                                ${isCorrect ? '✓ Jawapan Tepat' : (studentAns === '—' ? '✕ Tidak Dijawab — Rujuk PDF di sebelah' : '✕ Jawapan Salah — Rujuk PDF di sebelah')}
+                            </p>
                         </div>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[11px] font-semibold text-slate-500">Skema</p>
-                        <p class="font-mono font-extrabold text-sm text-slate-900">${correctAns}</p>
                     </div>
                 `;
                 grid.appendChild(card);
             }
+
+            if (visibleCount === 0) {
+                const emptyMsg = document.createElement("div");
+                emptyMsg.className = "p-6 text-center text-xs font-semibold text-slate-500 bg-white rounded-xl border border-slate-200";
+                emptyMsg.textContent = currentState.reviewFilter === "wrong"
+                    ? "Tahniah! Tiada jawapan yang salah."
+                    : "Tiada jawapan yang betul untuk dipaparkan.";
+                grid.appendChild(emptyMsg);
+            }
         }
 
-        // 9. Hantar Rekod ke Google Sheets melalui Apps Script Web App
         async function sendResultsToGoogleSheets(payload) {
             const badge = document.getElementById("sync-status-badge");
+            const badgeMobile = document.getElementById("sync-status-badge-mobile");
 
-            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === "PLACEHOLDER_URL") {
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Mod Pratonton (Offline)</span>`;
+            const setBadgeHtml = (html) => {
+                if (badge) badge.innerHTML = html;
+                if (badgeMobile) badgeMobile.innerHTML = html;
+            };
+
+            if (!GOOGLE_SCRIPT_URL) {
+                setBadgeHtml(`<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Mod Luar Talian</span>`);
                 return;
             }
 
-            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span><span>Menghantar ke Rekod Guru...</span>`;
+            setBadgeHtml(`<span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span><span>Menghantar ke Rekod Guru...</span>`);
 
             try {
                 await fetch(GOOGLE_SCRIPT_URL, {
@@ -1039,47 +1064,25 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Direkod ke Google Sheets</span>`;
+                setBadgeHtml(`<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Direkod ke Google Sheets</span>`);
             } catch (error) {
-                console.error("Ralat penghantaran Google Sheets:", error);
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400"></span><span>Gagal Segerak (Simpan Paparan Ini)</span>`;
+                console.error("Ralat Google Sheets:", error);
+                setBadgeHtml(`<span class="w-2 h-2 rounded-full bg-red-400"></span><span>Gagal Segerak</span>`);
             }
         }
 
-        // Kembali ke Skrin Utama untuk set baharu
         function resetToLogin() {
             document.getElementById("pdf-iframe").src = "";
+            document.getElementById("review-pdf-iframe").src = "";
             document.getElementById("screen-result").classList.add("hidden");
             document.getElementById("screen-login").classList.remove("hidden");
             validateLoginForm();
         }
 
-        // 10. Kawalan Modal Panduan Guru & Salin Kod
         function toggleTeacherModal(show) {
-            const modal = document.getElementById("modal-teacher");
-            if (show) {
-                modal.classList.remove("hidden");
-            } else {
-                modal.classList.add("hidden");
-            }
+            document.getElementById("modal-teacher").classList.toggle("hidden", !show);
         }
 
-        function copyAppsScript() {
-            const codeText = document.getElementById("apps-script-code").innerText;
-            const tempTextarea = document.createElement("textarea");
-            tempTextarea.value = codeText;
-            document.body.appendChild(tempTextarea);
-            tempTextarea.select();
-            try {
-                document.execCommand("copy");
-                showToast("Kod Google Apps Script berjaya disalin!", "success");
-            } catch (err) {
-                showToast("Gagal menyalin kod secara automatik.", "error");
-            }
-            document.body.removeChild(tempTextarea);
-        }
-
-        // Sistem Notifikasi Toast Mesra Pengguna
         function showToast(message, type = "info") {
             const container = document.getElementById("toast-container");
             const toast = document.createElement("div");
@@ -1088,7 +1091,7 @@
             if (type === "success") colors = "bg-emerald-700 text-white border-emerald-600";
             if (type === "error") colors = "bg-red-700 text-white border-red-600";
 
-            toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${colors}`;
+            toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 ${colors}`;
             toast.textContent = message;
 
             container.appendChild(toast);
